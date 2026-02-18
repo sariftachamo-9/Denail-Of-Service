@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DDoS | SYSTEM MONITOR</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.7.0/chart.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+
+        body {
+            background-color: #000;
+            color: #00ff00;
+            font-family: 'Share Tech Mono', monospace;
+            overflow-x: hidden;
+            margin: 0;
+            height: 100vh;
+        }
+
+        #matrix-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1;
+        }
+
+        .container {
+            z-index: 1;
+            position: relative;
+        }
+
+        .hacker-title {
+            text-shadow: 0 0 10px #00ff00, 0 0 20px #00ff00;
+            letter-spacing: 2px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background-color: rgba(0, 20, 0, 0.85);
+            border: 1px solid #00ff00;
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.2);
+            backdrop-filter: blur(5px);
+            margin-bottom: 20px;
+            border-radius: 0;
+        }
+
+        .card-header {
+            background-color: rgba(0, 50, 0, 0.9);
+            border-bottom: 1px solid #00ff00;
+            font-weight: bold;
+            color: #00ff00;
+            text-transform: uppercase;
+            border-radius: 0 !important;
+        }
+
+        .form-control,
+        .form-select {
+            background-color: #000;
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            background-color: #000;
+            border-color: #00ff00;
+            color: #00ff00;
+            box-shadow: 0 0 10px rgba(0, 255, 0, 0.5);
+        }
+
+        .btn-hacker {
+            background-color: #000;
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            text-transform: uppercase;
+            transition: all 0.3s;
+        }
+
+        .btn-hacker:hover {
+            background-color: #00ff00;
+            color: #000;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.8);
+        }
+
+        .status-badge {
+            padding: 5px 10px;
+            border: 1px solid;
+            font-weight: bold;
+            text-transform: uppercase;
+            font-size: 0.8em;
+            letter-spacing: 1px;
+        }
+
+        .status-normal {
+            border-color: #00ff00;
+            color: #00ff00;
+            box-shadow: inset 0 0 10px rgba(0, 255, 0, 0.2);
+        }
+
+        .status-attack {
+            border-color: #ff0000;
+            color: #ff0000;
+            background-color: rgba(50, 0, 0, 0.5);
+            animation: glitch 0.5s infinite;
+            text-shadow: 2px 2px #ff0000;
+        }
+
+        .stats-value {
+            font-size: 2em;
+            color: #fff;
+            text-shadow: 0 0 5px #fff;
+        }
+
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            background: #ff0000;
+            cursor: pointer;
+            border: 1px solid #000;
+            margin-top: -8px;
+        }
+
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #330000;
+            border: 1px solid #ff0000;
+        }
+
+        @keyframes glitch {
+            0% {
+                transform: translate(0)
+            }
+
+            20% {
+                transform: translate(-2px, 2px)
+            }
+
+            40% {
+                transform: translate(-2px, -2px)
+            }
+
+            60% {
+                transform: translate(2px, 2px)
+            }
+
+            80% {
+                transform: translate(2px, -2px)
+            }
+
+            100% {
+                transform: translate(0)
+            }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #000;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #003300;
+            border: 1px solid #00ff00;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #00ff00;
+        }
+    </style>
+</head>
+
+<body>
+    <canvas id="matrix-bg"></canvas>
+
+    <div class="container mt-5">
+        <h1 class="hacker-title text-center">&lt; SYSTEM_MONITOR_V1.0 /&gt;</h1>
+
+        <div class="row justify-content-center mb-5">
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header">
+                        /// INITIATE_TARGET_MONITORING
+                    </div>
+                    <div class="card-body">
+                        <div class="input-group">
+                            <span class="input-group-text"
+                                style="background:#000; border:1px solid #00ff00; color:#00ff00; border-right:0;">&gt;_</span>
+                            <input type="text" id="urlInput" class="form-control" placeholder="ENTER_TARGET_URL"
+                                style="border-left:0;">
+                            <button class="btn btn-hacker" onclick="addWebsite()">[ EXECUTE ]</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header" style="color: #ff0000; border-color: #ff0000;">
+                        /// ATTACK_SIMULATION_CONTROLLER
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <select id="attackTargetInput" class="form-select mb-2">
+                                <option value="">SELECT_TARGET_SYSTEM...</option>
+                            </select>
+                            <label class="form-label text-muted small"
+                                style="color: #ff0000 !important;">ATTACK_INTENSITY (REQ/SEC)</label>
+                            <div class="d-flex align-items-center">
+                                <input type="range" class="form-range me-2" id="rateInput" min="1" max="100" value="10"
+                                    oninput="document.getElementById('rateDisplay').innerText = this.value">
+                                <span id="rateDisplay"
+                                    style="font-weight:bold; color: #ff0000; min-width: 30px;">10</span>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-hacker w-100" style="border-color:#ff0000; color:#ff0000;"
+                                onclick="startAttack()">[ INITIATE_FLOOD ]</button>
+                            <button class="btn btn-hacker w-100" onclick="stopAttack()">[ CEASE_FIRE ]</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="monitors" class="row">
+            <!-- Dynamical Cards -->
+        </div>
+    </div>
+
+    <script>
+        // Matrix Background Effect
+        const canvas = document.getElementById('matrix-bg');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ123456789@#$%^&*()*&^%";
+        const fontSize = 14;
+        const columns = canvas.width / fontSize;
+        const drops = Array(Math.floor(columns)).fill(1);
+
+        function drawMatrix() {
+            ctx.fillStyle = "rgba(0, 0, 0, 0.05)";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = "#0F0";
+            ctx.font = fontSize + "px monospace";
+
+            for (let i = 0; i < drops.length; i++) {
+                const text = letters.charAt(Math.floor(Math.random() * letters.length));
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+        setInterval(drawMatrix, 33);
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        // Socket & App Logic
+        const socket = io();
+        const monitors = {};
+        const charts = {};
+
+        // Initial Load
+        fetch('/all_stats')
+            .then(res => res.json())
+            .then(data => data.forEach(stats => {
+                if (stats) {
+                    updateMonitor(stats);
+                    updateDropdown(stats.website);
+                }
+            }));
+
+        socket.on('attack_update', (data) => {
+            if (data.stats) updateMonitor(data.stats);
+        });
+
+        function updateDropdown(url) {
+            const select = document.getElementById('attackTargetInput');
+            // Check if exists
+            for (let i = 0; i < select.options.length; i++) {
+                if (select.options[i].value === url) return;
+            }
+            const option = document.createElement('option');
+            option.value = url;
+            option.text = url;
+            select.add(option);
+        }
+
+        function startAttack() {
+            const url = document.getElementById('attackTargetInput').value;
+            const rate = document.getElementById('rateInput').value;
+            if (!url) return alert('ERROR: NO TARGET SELECTED');
+
+            fetch('/start_attack', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ url: url, rate: parseInt(rate) })
+            })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.error) alert('ERROR: ' + data.error);
+                    else {
+                        // Visual feedback
+                        const btn = document.querySelector('button[onclick="startAttack()"]');
+                        const originalText = btn.innerText;
+                        btn.innerText = ">>> ATTACKING >>>";
+                        setTimeout(() => btn.innerText = originalText, 2000);
+                    }
+                });
+        }
+
+        function stopAttack() {
+            const url = document.getElementById('attackTargetInput').value;
+            if (!url) return alert('ERROR: NO TARGET SELECTED');
+
+            fetch('/stop_attack', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ url: url })
+            })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.error) alert('ERROR: ' + data.error);
+                    else {
+                        // Visual feedback
+                        const btn = document.querySelector('button[onclick="stopAttack()"]');
+                        const originalText = btn.innerText;
+                        btn.innerText = "|| CEASED ||";
+                        setTimeout(() => btn.innerText = originalText, 2000);
+                    }
+                });
+        }
+
+        function addWebsite() {
+            const url = document.getElementById('urlInput').value.trim();
+            if (!url) return;
+
+            fetch('/add_website', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ url: url })
+            })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        document.getElementById('urlInput').value = '';
+                        updateDropdown(url);
+                        // Also fetch stats immediately to create the card
+                        fetch('/all_stats').then(r => r.json()).then(d => d.forEach(s => s && updateMonitor(s)));
+                    } else {
+                        alert('ERROR: ' + data.error);
+                    }
+                });
+        }
+
+        function updateMonitor(stats) {
+            const id = btoa(stats.website).replace(/=/g, '');
+
+            if (!monitors[stats.website]) {
+                createMonitorCard(stats, id);
+                monitors[stats.website] = true;
+                updateDropdown(stats.website); // Ensure it's in dropdown too
+            }
+
+            // Flashing effect on update
+            const cardElement = document.getElementById(`card-${id}`);
+            if (cardElement) {
+                cardElement.style.boxShadow = "0 0 30px rgba(0, 255, 0, 0.6)";
+                setTimeout(() => {
+                    cardElement.style.boxShadow = "0 0 15px rgba(0, 255, 0, 0.2)";
+                }, 200);
+            }
+
+            document.getElementById(`total-${id}`).innerText = stats.total_attacks.toLocaleString();
+            document.getElementById(`apm-${id}`).innerText = stats.current_apm.toLocaleString();
+
+            const statusBadge = document.getElementById(`status-${id}`);
+            if (stats.status === 'Under Attack') {
+                statusBadge.className = 'status-badge status-attack';
+                statusBadge.innerText = '! WARNING: ATTACK !';
+                document.getElementById(`card-header-${id}`).style.color = '#ff0000';
+                document.getElementById(`card-header-${id}`).style.borderColor = '#ff0000';
+                cardElement.style.borderColor = '#ff0000';
+            } else {
+                statusBadge.className = 'status-badge status-normal';
+                statusBadge.innerText = '• SYSTEM OK';
+                document.getElementById(`card-header-${id}`).style.color = '#00ff00';
+                document.getElementById(`card-header-${id}`).style.borderColor = '#00ff00';
+                cardElement.style.borderColor = '#00ff00';
+            }
+
+            if (charts[id]) {
+                const data = stats.apm_history.map(h => h.attacks);
+                charts[id].data.datasets[0].data = data;
+                charts[id].data.datasets[0].borderColor = stats.status === 'Under Attack' ? '#ff0000' : '#00ff00';
+                charts[id].data.datasets[0].backgroundColor = stats.status === 'Under Attack' ? 'rgba(255, 0, 0, 0.2)' : 'rgba(0, 255, 0, 0.1)';
+                charts[id].update();
+            }
+        }
+
+        function createMonitorCard(stats, id) {
+            const html = `
+                <div class="col-md-6 col-lg-6 mb-4">
+                    <div class="card" id="card-${id}">
+                        <div class="card-header d-flex justify-content-between align-items-center" id="card-header-${id}">
+                            <span class="text-truncate" style="max-width: 250px;" title="${stats.website}">TARGET: ${stats.website}</span>
+                            <span id="status-${id}" class="status-badge status-normal">SCANNING...</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="row text-center mb-3">
+                                <div class="col-6" style="border-right: 1px solid #003300;">
+                                    <div class="text-muted small text-uppercase" style="color:#008800 !important;">Total Packets</div>
+                                    <div id="total-${id}" class="stats-value">0</div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="text-muted small text-uppercase" style="color:#008800 !important;">Traffic / Min</div>
+                                    <div id="apm-${id}" class="stats-value">0</div>
+                                </div>
+                            </div>
+                            <div style="position: relative; height: 150px; border: 1px solid #003300; background: rgba(0,0,0,0.5);">
+                                <canvas id="chart-${id}"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('monitors').insertAdjacentHTML('beforeend', html);
+
+            const ctx = document.getElementById(`chart-${id}`).getContext('2d');
+            charts[id] = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: Array(60).fill(''),
+                    datasets: [{
+                        label: 'Traffic Level',
+                        data: Array(60).fill(0),
+                        borderColor: '#00ff00',
+                        borderWidth: 1,
+                        pointRadius: 0,
+                        tension: 0.2,
+                        fill: true,
+                        backgroundColor: 'rgba(0, 255, 0, 0.1)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { display: false },
+                        y: {
+                            display: true,
+                            grid: { color: 'rgba(0, 255, 0, 0.1)' },
+                            ticks: { color: '#005500', font: { family: 'Share Tech Mono' } }
+                        }
+                    },
+                    animation: false
+                }
+            });
+        }
+    </script>
+</body>
+
+</html>
