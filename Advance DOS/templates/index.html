@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ADVANCED DOS | COMMAND CENTER</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <script src="//unpkg.com/three"></script>
+    <script src="//unpkg.com/globe.gl"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=JetBrains+Mono:wght@300;500&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --neon-blue: #00f3ff;
+            --neon-pink: #ff00ff;
+            --neon-red: #ff003c;
+            --glass-bg: rgba(10, 15, 28, 0.7);
+            --glass-border: rgba(0, 243, 255, 0.2);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            cursor: crosshair;
+        }
+
+        body {
+            background-color: #05080f;
+            background-image:
+                radial-gradient(circle at 50% 50%, rgba(0, 243, 255, 0.05) 0%, transparent 80%),
+                linear-gradient(rgba(0, 243, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 243, 255, 0.03) 1px, transparent 1px);
+            background-size: 100% 100%, 30px 30px, 30px 30px;
+            font-family: 'JetBrains Mono', monospace;
+            color: #fff;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        body::after {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--neon-blue), transparent);
+            opacity: 0.1;
+            animation: scanline 8s linear infinite;
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        @keyframes scanline {
+            0% {
+                top: -2%;
+            }
+
+            100% {
+                top: 100%;
+            }
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.5rem;
+            letter-spacing: 5px;
+            color: var(--neon-blue);
+            text-shadow: 0 0 10px var(--neon-blue);
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 20px;
+            align-items: start;
+        }
+
+        aside:first-of-type {
+            grid-column: span 3;
+        }
+
+        main {
+            grid-column: span 6;
+        }
+
+        aside:last-of-type {
+            grid-column: span 3;
+        }
+
+        @media (max-width: 1400px) {
+            aside:first-of-type {
+                grid-column: span 4;
+            }
+
+            main {
+                grid-column: span 8;
+            }
+
+            aside:last-of-type {
+                grid-column: span 12;
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 20px;
+            }
+        }
+
+        @media (max-width: 1100px) {
+            aside:first-of-type {
+                grid-column: span 12;
+            }
+
+            main {
+                grid-column: span 12;
+            }
+
+            aside:last-of-type {
+                grid-column: span 12;
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: rgba(10, 15, 28, 0.6);
+            backdrop-filter: blur(15px) saturate(150%);
+            -webkit-backdrop-filter: blur(15px) saturate(150%);
+            border: 1px solid rgba(0, 243, 255, 0.15);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
+        }
+
+        .panel:hover {
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.2), inset 0 0 10px rgba(0, 243, 255, 0.05);
+            transform: translateY(-2px);
+        }
+
+        .panel-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9rem;
+            color: var(--neon-blue);
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-bottom: 1px solid var(--glass-border);
+            padding-bottom: 8px;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.6rem;
+            color: #55a8ae;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            /* Darker, solid-ish background */
+            border: 1px solid var(--glass-border);
+            color: #fff;
+            padding: 10px;
+            font-size: 0.75rem;
+            border-radius: 4px;
+            transition: 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 8px rgba(0, 243, 255, 0.3);
+        }
+
+        /* Custom Checkbox Styling */
+        input[type="checkbox"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border: 1px solid var(--glass-border);
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.05);
+            cursor: pointer;
+            position: relative;
+            transition: 0.2s;
+            flex-shrink: 0;
+            margin: 0;
+        }
+
+        input[type="checkbox"]:checked {
+            background: var(--neon-blue);
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 8px var(--neon-blue);
+        }
+
+        input[type="checkbox"]:checked::after {
+            content: '✔';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -45%);
+            color: #000;
+            font-size: 11px;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 5px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            cursor: pointer;
+            transition: 0.2s;
+            border: 1px solid transparent;
+        }
+
+        .checkbox-group:hover {
+            background: rgba(255, 255, 255, 0.03);
+            border-color: rgba(255, 255, 255, 0.05);
+        }
+
+        .btn {
+            padding: 12px;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: bold;
+            font-size: 0.75rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: 0.3s;
+            text-transform: uppercase;
+            width: 100%;
+        }
+
+        .btn-primary {
+            background: var(--neon-blue);
+            color: #000;
+            box-shadow: 0 0 10px var(--neon-blue);
+        }
+
+        .btn-danger {
+            background: var(--neon-red);
+            color: #fff;
+            box-shadow: 0 0 10px var(--neon-red);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--glass-border);
+            padding: 10px;
+            text-align: center;
+            border-radius: 4px;
+        }
+
+        .stat-value {
+            font-size: 1.2rem;
+            font-family: 'Orbitron', sans-serif;
+            color: var(--neon-blue);
+        }
+
+        .terminal {
+            height: 300px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--glass-border);
+            padding: 10px;
+            font-size: 0.65rem;
+            overflow-y: auto;
+        }
+
+        .log-entry.info {
+            color: #fff;
+        }
+
+        .log-entry.success {
+            color: #00ff00;
+        }
+
+        .log-entry.warning {
+            color: #ffaa00;
+        }
+
+        .log-entry.error {
+            color: var(--neon-red);
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>ADVANCED DOS</h1>
+            <p style="font-size: 0.7rem; color: #55a8ae;">INFRASTRUCTURE INTEGRITY TESTING CORE v3.5</p>
+        </header>
+
+        <div class="dashboard-grid">
+            <!-- CONFIG PANEL -->
+            <aside>
+                <div class="panel">
+                    <h2 class="panel-title"><span>📡</span> TARGET_RESOURCE_CONFIG</h2>
+                    <div class="input-group">
+                        <label>TARGET_URL_OR_IP_ADDRESS</label>
+                        <div style="display:flex; gap:5px;">
+                            <input type="text" id="targetIp" value="localhost:5678" style="flex:1;">
+                            <button onclick="scoutTarget()"
+                                style="width: auto; padding: 0 10px; background: var(--neon-pink); font-size: 0.6rem; border-radius: 4px; cursor: pointer; border:none; color:white;">SCAN_TARGET</button>
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label>ACTIVE_COMMUNICATION_PORTS</label>
+                        <input type="text" id="targetPort" value="5678">
+                    </div>
+                    <div class="input-group">
+                        <label>TRAFFIC_GENERATION_METHOD</label>
+                        <select id="attackType">
+                            <optgroup label="LAYER_7 (APP)">
+                                <option value="http-flood">🌐 HTTP_L7_AGGRESSIVE</option>
+                                <option value="slowloris">🐌 SLOWLORIS_STALL</option>
+                            </optgroup>
+                            <optgroup label="LAYER_4 (DEEP BATCHING)">
+                                <option value="mixed-mode">🌀 MIXED_VECTOR_STORM</option>
+                                <option value="syn-flood">⚡ TCP_SYN_RAW (SCAPY)</option>
+                                <option value="icmp-flood">💥 ICMP_ECHO_STORM</option>
+                                <option value="udp-flood">🌪️ UDP_HIGH_BW_STORM</option>
+                                <option value="dns-amp">📡 DNS_AMPLIFICATION</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                    <div style="display:flex; gap:10px;">
+                        <div style="flex:1;">
+                            <label>PACKETS_PER_SECOND</label>
+                            <input type="number" id="packetRate" value="1000">
+                        </div>
+                        <div style="flex:1;">
+                            <label>PAYLOAD_SIZE_(BYTES)</label>
+                            <input type="number" id="packetSize" value="1024">
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:10px; margin-top:10px;">
+                        <div style="flex:1;">
+                            <label>TTL (L3)</label>
+                            <input type="number" id="ttl" value="64">
+                        </div>
+                        <div style="flex:1;">
+                            <label>WINDOW (L4)</label>
+                            <input type="number" id="window" value="64240">
+                        </div>
+                    </div>
+                    <div class="checkbox-group" id="legitModeGroup">
+                        <input type="checkbox" id="legitMode"> <span>🚀 HUMAN_TRAFFIC_SIMULATION</span>
+                    </div>
+                    <div class="checkbox-group" id="pulseModeGroup">
+                        <input type="checkbox" id="pulseMode"> <span>⚖️ DYNAMIC_LOAD_PULSING</span>
+                    </div>
+                    <div class="checkbox-group" id="stealthModeGroup">
+                        <input type="checkbox" id="stealthMode"> <span>🛡️ WAF_BYPASS_FINGERPRINTING</span>
+                    </div>
+                    <div class="checkbox-group" id="autoPilotGroup">
+                        <input type="checkbox" id="autoPilot"> <span>🤖 AI_AUTONOMOUS_LOAD_SCALING</span>
+                    </div>
+                    <div class="input-group" style="margin-top:10px;">
+                        <label>SPOOF_STRATEGY</label>
+                        <select id="spoofing">
+                            <option value="none">DIRECT_EXPOSURE</option>
+                            <option value="random">DYNAMIC_RANDOM_IPS</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary" id="startBtn" onclick="startTest()" style="margin-top:10px;">▶
+                        START_STRESS_TEST</button>
+                    <button class="btn btn-danger hidden" id="stopBtn" onclick="stopTest()" style="margin-top:10px;">⏹
+                        HALT_OPERATIONS</button>
+                </div>
+            </aside>
+
+            <!-- TELEMETRY PANEL -->
+            <main>
+                <div class="panel">
+                    <h2 class="panel-title"><span>📊</span> SYSTEM_PERFORMANCE_METRICS</h2>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-label">SENT</div>
+                            <div class="stat-value" id="statSent">0</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">FAIL</div>
+                            <div class="stat-value" id="statFailed" style="color:var(--neon-red);">0</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">BANDWIDTH</div>
+                            <div class="stat-value" id="statBandwidth" style="font-size: 0.9rem;">0 Mbps</div>
+                        </div>
+                    </div>
+
+                    <div style="display:flex; gap:10px; margin-bottom:15px;">
+                        <div style="flex:1; text-align:center;">
+                            <label>HOST_CPU: <span id="hostCpu">0%</span></label>
+                            <div style="height:4px; background:#222; border-radius:2px; overflow:hidden;">
+                                <div id="cpuBar" style="height:100%; width:0%; background:var(--neon-blue);"></div>
+                            </div>
+                        </div>
+                        <div style="flex:1; text-align:center;">
+                            <label>HOST_RAM: <span id="hostRam">0%</span></label>
+                            <div style="height:4px; background:#222; border-radius:2px; overflow:hidden;">
+                                <div id="ramBar" style="height:100%; width:0%; background:var(--neon-pink);"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="height:180px;"><canvas id="packetChart"></canvas></div>
+
+                    <h2 class="panel-title" style="margin-top:15px; color:var(--neon-blue);"><span>🌍</span>
+                        CYBER_GLOBE_VISUALIZER</h2>
+                    <div id="globeViz"
+                        style="height:300px; background:rgba(0,0,0,0.5); border:1px solid var(--glass-border); border-radius:4px; overflow:hidden;">
+                    </div>
+
+                    <h2 class="panel-title" style="margin-top:15px; font-size:0.7rem;"><span>🔍</span>
+                        RESPONSE_INSPECTOR</h2>
+                    <div style="height:150px; overflow-y:auto; border: 1px solid var(--glass-border);">
+                        <table style="width:100%; font-size:0.55rem; color:#55a8ae;">
+                            <thead>
+                                <tr style="border-bottom:1px solid var(--glass-border);">
+                                    <th>ST</th>
+                                    <th>MTH</th>
+                                    <th>LATENCY</th>
+                                    <th>ENDPOINT</th>
+                                </tr>
+                            </thead>
+                            <tbody id="responseBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </main>
+
+            <!-- LOGS & SPOOF NODES -->
+            <aside>
+                <div class="panel">
+                    <h2 class="panel-title"><span>📜</span> SYSTEM_ACTIVITY_LOGS</h2>
+                    <div class="terminal" id="logContainer"></div>
+
+                    <h2 class="panel-title" style="margin-top:15px;"><span>🔄</span> ACTIVE_TRAFFIC_SOURCES</h2>
+                    <div id="activeIps" style="font-size:0.6rem; color:#55a8ae; height:100px; overflow:auto;"></div>
+
+                    <h2 class="panel-title" style="margin-top:15px; color:var(--neon-pink);"><span>🌀</span>
+                        DISTRIBUTED_C2_COMMANDER</h2>
+                    <div id="activeNodes"
+                        style="font-size:0.6rem; color:var(--neon-pink); height:120px; overflow:auto; border: 1px solid rgba(255,0,255,0.2); padding: 5px; background: rgba(255,0,255,0.02);">
+                        <div style="text-align:center; opacity:0.5; padding-top:40px;">NO_NODES_LINKED</div>
+                    </div>
+
+                    <button class="btn" onclick="deployAgent()"
+                        style="margin-top:10px; background:rgba(255,0,255,0.1); border:1px solid var(--neon-pink); color:var(--neon-pink);">🚀
+                        DEPLOY_REMOTE_AGENT</button>
+                    <button class="btn" onclick="generateReport()"
+                        style="margin-top:10px; background:rgba(255,255,255,0.05); color:#fff; border:1px solid #555;">📜
+                        EXPORT_REPORT</button>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <script>
+        const socket = io();
+        let pChart;
+        let myGlobe;
+
+        function addLog(type, msg) {
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.innerHTML = `[${new Date().toLocaleTimeString()}] ${msg}`;
+            document.getElementById('logContainer').prepend(entry);
+        }
+
+        function scoutTarget() {
+            const target = document.getElementById('targetIp').value;
+            addLog('info', `SCOUT: Scanning ${target}...`);
+            fetch(`/api/scout?target=${target}`).then(r => r.json()).then(d => {
+                if (d.open_ports) {
+                    document.getElementById('targetPort').value = d.open_ports.join(',');
+                    addLog('success', `SCOUT: Found ports [${d.open_ports}]`);
+                }
+            });
+        }
+
+        function startTest() {
+            const params = {
+                targetIp: document.getElementById('targetIp').value,
+                targetPort: document.getElementById('targetPort').value,
+                attackType: document.getElementById('attackType').value,
+                packetRate: parseInt(document.getElementById('packetRate').value),
+                packetSize: parseInt(document.getElementById('packetSize').value),
+                ttl: parseInt(document.getElementById('ttl').value),
+                window: parseInt(document.getElementById('window').value),
+                duration: 60,
+                legitMode: document.getElementById('legitMode').checked,
+                pulseMode: document.getElementById('pulseMode').checked,
+                stealthMode: document.getElementById('stealthMode').checked,
+                autoPilot: document.getElementById('autoPilot').checked,
+                spoofing: document.getElementById('spoofing').value
+            };
+            socket.emit('start_attack', params);
+            document.getElementById('startBtn').classList.add('hidden');
+            document.getElementById('stopBtn').classList.remove('hidden');
+            addLog('info', `ATTACK_START: Vector=${params.attackType}`);
+            if (!pChart) initChart();
+            if (!myGlobe) initGlobe();
+        }
+
+        function stopTest() {
+            socket.emit('stop_attack');
+            document.getElementById('startBtn').classList.remove('hidden');
+            document.getElementById('stopBtn').classList.add('hidden');
+            addLog('warning', 'ATTACK_TERMINATED.');
+        }
+
+        function generateReport() {
+            socket.emit('generate_report', {
+                target: document.getElementById('targetIp').value,
+                sent: document.getElementById('statSent').textContent,
+                bandwidth: document.getElementById('statBandwidth').textContent
+            });
+        }
+
+        function deployAgent() {
+            addLog('info', 'C2: Generating standalone agent script...');
+            fetch('/api/generate_agent').then(r => r.json()).then(d => {
+                const blob = new Blob([d.code], { type: 'text/plain' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = `AdvDOS_Agent_${Date.now()}.py`;
+                a.click();
+                addLog('success', 'C2: Agent script ready for deployment.');
+            });
+        }
+
+        socket.on('nodes_update', (d) => {
+            const container = document.getElementById('activeNodes');
+            let html = '';
+            const nodeIds = Object.keys(d.nodes);
+            if (nodeIds.length === 0) {
+                html = '<div style="text-align:center; opacity:0.5; padding-top:40px;">NO_NODES_LINKED</div>';
+            } else {
+                nodeIds.forEach(sid => {
+                    const n = d.nodes[sid];
+                    html += `<div style="padding: 3px; border-bottom: 1px solid rgba(255,0,255,0.1); display:flex; justify-content:space-between;">
+                                <span>🌐 ${n.ip}</span>
+                                <span style="color:#00ff00;">${n.status}</span>
+                             </div>`;
+                });
+            }
+            container.innerHTML = html;
+            addLog('info', `C2: Node update. Active cluster size: ${nodeIds.length}`);
+        });
+
+        socket.on('report_ready', (d) => {
+            const blob = new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `AdvDOS_Report_${Date.now()}.json`;
+            a.click();
+            addLog('success', 'REPORT: JSON export complete.');
+        });
+
+        socket.on('response_sniff', (d) => {
+            const row = `<tr><td>${d.status}</td><td>${d.method}</td><td style="color:var(--neon-pink)">${d.ttfb}</td><td>${d.url.slice(-15)}</td></tr>`;
+            const b = document.getElementById('responseBody');
+            b.insertAdjacentHTML('afterbegin', row);
+            if (b.children.length > 10) b.removeChild(b.lastChild);
+        });
+
+        function initGlobe() {
+            myGlobe = Globe()
+                (document.getElementById('globeViz'))
+                .globeImageUrl('//unpkg.com/three-globe/example/img/earth-night.jpg')
+                .backgroundColor('rgba(0,0,0,0)')
+                .width(document.getElementById('globeViz').offsetWidth)
+                .height(300)
+                .arcColor(() => 'var(--neon-pink)')
+                .arcDashLength(0.4)
+                .arcDashGap(4)
+                .arcDashAnimateTime(1000)
+                .arcsTransitionDuration(1000);
+
+            myGlobe.controls().autoRotate = true;
+            myGlobe.controls().autoRotateSpeed = 0.5;
+        }
+
+        socket.on('attack_update', (d) => {
+            document.getElementById('statSent').textContent = d.sent.toLocaleString();
+            document.getElementById('statFailed').textContent = d.failed.toLocaleString();
+            document.getElementById('statBandwidth').textContent = d.bandwidth_mbps.toFixed(2) + ' Mbps';
+
+            // Update Globe with mock arcs based on spoofed IPs
+            const targetLat = 40.7128; // New York (Mock)
+            const targetLng = -74.0060;
+            const arcs = Object.keys(d.source_ips).slice(0, 5).map(ip => ({
+                startLat: (Math.random() - 0.5) * 180,
+                startLng: (Math.random() - 0.5) * 360,
+                endLat: targetLat,
+                endLng: targetLng,
+                name: ip
+            }));
+            if (myGlobe) myGlobe.arcsData(arcs);
+
+            if (d.host) {
+                document.getElementById('hostCpu').textContent = d.host.cpu + '%';
+                document.getElementById('cpuBar').style.width = d.host.cpu + '%';
+                document.getElementById('hostRam').textContent = d.host.ram + '%';
+                document.getElementById('ramBar').style.width = d.host.ram + '%';
+            }
+            if (pChart) {
+                pChart.data.labels.push('');
+                pChart.data.datasets[0].data.push(d.current_rate);
+                if (pChart.data.labels.length > 20) { pChart.data.labels.shift(); pChart.data.datasets[0].data.shift(); }
+                pChart.update('none');
+            }
+            let html = '';
+            Object.keys(d.source_ips).slice(0, 5).forEach(ip => {
+                html += `<div>${ip} → ${d.source_ips[ip].sent}</div>`;
+            });
+            document.getElementById('activeIps').innerHTML = html;
+        });
+
+        function initChart() {
+            pChart = new Chart(document.getElementById('packetChart'), {
+                type: 'line',
+                data: { labels: [], datasets: [{ label: 'PPS', borderColor: '#00f3ff', data: [], tension: 0.4, fill: true, backgroundColor: 'rgba(0,243,255,0.1)' }] },
+                options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } }, plugins: { legend: { display: false } } }
+            });
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ADVANCED DOS | COMMAND CENTER</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=JetBrains+Mono:wght@300;500&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --neon-blue: #00f3ff;
+            --neon-pink: #ff00ff;
+            --neon-red: #ff003c;
+            --glass-bg: rgba(10, 15, 28, 0.7);
+            --glass-border: rgba(0, 243, 255, 0.2);
+            --crt-flicker: 0.1s;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            cursor: crosshair;
+        }
+
+        body {
+            background-color: #05080f;
+            background-image:
+                radial-gradient(circle at 50% 50%, rgba(0, 243, 255, 0.05) 0%, transparent 80%),
+                linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%),
+                linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 100%, 100% 4px, 3px 100%;
+            font-family: 'JetBrains+Mono', monospace;
+            color: #fff;
+            min-height: 100vh;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* CRT EFFECT OVERLAY */
+        body::before {
+            content: " ";
+            display: block;
+            pointer-events: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.1) 50%),
+                linear-gradient(90deg, rgba(255, 0, 0, 0.05), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.05));
+            background-size: 100% 2px, 3px 100%;
+            z-index: 2;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 40px 20px;
+            z-index: 1;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 50px;
+            position: relative;
+        }
+
+        .header h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3.5rem;
+            letter-spacing: 10px;
+            text-transform: uppercase;
+            color: var(--neon-blue);
+            text-shadow: 0 0 10px var(--neon-blue), 0 0 20px var(--neon-blue);
+            animation: glitch 3s infinite;
+        }
+
+        .header p {
+            font-size: 0.9rem;
+            color: #55a8ae;
+            letter-spacing: 2px;
+            margin-top: 10px;
+            text-transform: uppercase;
+        }
+
+        .alert-banner {
+            background: rgba(255, 0, 60, 0.1);
+            border: 1px solid var(--neon-red);
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 4px;
+            text-align: left;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .alert-banner::before {
+            content: "SECURE ACCESS REQUIRED";
+            position: absolute;
+            top: 0;
+            right: 0;
+            font-size: 8px;
+            padding: 2px 5px;
+            background: var(--neon-red);
+        }
+
+        /* GRID LAYOUT */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 400px 1fr 400px;
+            gap: 20px;
+        }
+
+        .panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(15px);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            padding: 25px;
+            position: relative;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .panel:hover {
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.15);
+            border-color: var(--neon-blue);
+        }
+
+        .panel-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.1rem;
+            color: var(--neon-blue);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-transform: uppercase;
+            border-bottom: 1px solid var(--glass-border);
+            padding-bottom: 10px;
+        }
+
+        .panel-title i {
+            font-style: normal;
+        }
+
+        /* INPUT STYLES */
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.75rem;
+            color: #55a8ae;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            background: rgba(0, 243, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            color: #fff;
+            padding: 12px;
+            font-family: 'JetBrains+Mono', monospace;
+            border-radius: 4px;
+            transition: all 0.3s;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: var(--neon-blue);
+            background: rgba(0, 243, 255, 0.1);
+            box-shadow: 0 0 10px rgba(0, 243, 255, 0.3);
+        }
+
+        /* Better Dropdown Visibility */
+        select option {
+            background-color: #0a0f1c;
+            color: var(--neon-blue);
+            padding: 10px;
+        }
+
+        optgroup {
+            background-color: #05080f;
+            color: #55a8ae;
+            font-weight: bold;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: rgba(255, 0, 60, 0.05);
+            border: 1px solid rgba(255, 0, 60, 0.3);
+            border-radius: 4px;
+            margin: 15px 0;
+            font-size: 0.75rem;
+            letter-spacing: 1px;
+            color: #ff7a9a;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .checkbox-group:hover {
+            background: rgba(255, 0, 60, 0.1);
+            border-color: var(--neon-red);
+        }
+
+        /* Custom checkbox */
+        .checkbox-group input[type="checkbox"] {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            min-width: 20px;
+            border: 2px solid var(--neon-red);
+            background: transparent;
+            border-radius: 3px;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s;
+        }
+
+        .checkbox-group input[type="checkbox"]:checked {
+            background: var(--neon-red);
+            box-shadow: 0 0 10px var(--neon-red);
+        }
+
+        .checkbox-group input[type="checkbox"]:checked::after {
+            content: '✓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #fff;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .checkbox-group input[type="checkbox"]:hover {
+            box-shadow: 0 0 8px var(--neon-red);
+        }
+
+        /* BUTTONS */
+        .btn {
+            padding: 15px;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: bold;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary {
+            background: var(--neon-blue);
+            color: #000;
+            box-shadow: 0 0 15px var(--neon-blue);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 25px var(--neon-blue);
+        }
+
+        .btn-danger {
+            background: var(--neon-red);
+            color: #fff;
+            box-shadow: 0 0 15px var(--neon-red);
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 25px var(--neon-red);
+        }
+
+        /* TELEMETRY CARDS */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--glass-border);
+            padding: 15px;
+            text-align: center;
+            border-radius: 4px;
+        }
+
+        .stat-label {
+            font-size: 0.65rem;
+            color: #55a8ae;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-family: 'Orbitron', sans-serif;
+            color: var(--neon-blue);
+        }
+
+        /* CHARTS */
+        .chart-box {
+            height: 250px;
+            margin-bottom: 20px;
+        }
+
+        /* LOGS */
+        .terminal {
+            height: 400px;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid var(--glass-border);
+            padding: 15px;
+            font-size: 0.75rem;
+            overflow-y: auto;
+            border-radius: 4px;
+        }
+
+        .log-entry {
+            margin-bottom: 8px;
+            line-height: 1.4;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+        }
+
+        .log-entry.info {
+            border-color: var(--neon-blue);
+            color: #fff;
+        }
+
+        .log-entry.success {
+            border-color: #00ff00;
+            color: #00ff00;
+        }
+
+        .log-entry.warning {
+            border-color: #ffaa00;
+            color: #ffaa00;
+        }
+
+        .log-entry.error {
+            border-color: var(--neon-red);
+            color: var(--neon-red);
+        }
+
+        /* ANIMATIONS */
+        @keyframes glitch {
+            0% {
+                transform: translate(0);
+                text-shadow: 0 0 10px var(--neon-blue);
+            }
+
+            2% {
+                transform: translate(-2px, 2px);
+                text-shadow: 2px 0 var(--neon-red), -2px 0 #0f0;
+            }
+
+            4% {
+                transform: translate(2px, -2px);
+                text-shadow: -2px 0 var(--neon-red), 2px 0 #0f0;
+            }
+
+            6% {
+                transform: translate(0);
+            }
+
+            100% {
+                transform: translate(0);
+            }
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        /* SCROLLBAR */
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--glass-border);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--neon-blue);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>Advanced DOS</h1>
+            <p>High-Velocity Infrastructure Integrity Testing System v3.0</p>
+            <div class="alert-banner">
+                <p>⚠️ <strong>OPERATIONAL WARNING:</strong> THIS SYSTEM IS CAPABLE OF GENERATING DESTRUCTIVE NETWORK
+                    TRAFFIC. USE ONLY IN CONTROLLED ENVIRONMENTS. PROCEED WITH EXTREME CAUTION.</p>
+            </div>
+        </header>
+
+        <div class="dashboard-grid">
+            <!-- LEFT PANEL: CONFIG -->
+            <aside>
+                <div class="panel">
+                    <h2 class="panel-title"><span>🔫</span> ATTACKER_URI</h2>
+                    <div class="input-group">
+                        <label>ATTACKER_ALIAS (CODENAME)</label>
+                        <input type="text" id="attackerName" value="PHANTOM" placeholder="e.g. GHOST, VIPER">
+                    </div>
+                    <div style="display:flex; gap:8px; margin-bottom:20px;">
+                        <div style="flex:1;">
+                            <label>PROTOCOL</label>
+                            <select id="attackerProtocol">
+                                <option value="http">HTTP</option>
+                                <option value="https">HTTPS</option>
+                            </select>
+                        </div>
+                        <div style="flex:1;">
+                            <label>ATTACKER_PORT</label>
+                            <input type="number" id="attackerPort" value="5678">
+                        </div>
+                    </div>
+                    <div id="attackerUriDisplay"
+                        style="font-size:0.7rem; color:var(--neon-pink); margin-bottom:20px; padding:8px; background:rgba(255,0,255,0.05); border:1px solid rgba(255,0,255,0.2); border-radius:4px; word-break:break-all;">
+                        URI: http://PHANTOM:5678
+                    </div>
+                    <h2 class="panel-title"><span>📡</span> TARGET_NODES</h2>
+                    <div class="input-group">
+                        <label>ENDPOINT_IP / HOSTNAME</label>
+                        <input type="text" id="targetIp" value="localhost:5678">
+                    </div>
+                    <div class="input-group">
+                        <label>VECTOR_PORTS (COMMA_SEP)</label>
+                        <input type="text" id="targetPort" value="5678">
+                    </div>
+                    <div class="input-group">
+                        <label>PROTOCOL_LAYER</label>
+                        <select id="attackType">
+                            <optgroup label="LAYER_7 (APPLICATION)">
+                                <option value="http-flood">HTTP_GET_FLOOD</option>
+                                <option value="slowloris">SLOWLORIS_EXHAUST</option>
+                            </optgroup>
+                            <optgroup label="LAYER_4 (TRANSPORT)">
+                                <option value="tcp-flood">TCP_SYN_FLOOD</option>
+                                <option value="udp-flood">UDP_PACKET_STORM</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>THROUGHPUT_RATE (PPS)</label>
+                        <input type="number" id="packetRate" value="1000">
+                    </div>
+                    <div class="input-group">
+                        <label>SESSION_DURATION (SEC)</label>
+                        <input type="number" id="duration" value="60">
+                    </div>
+                    <div class="input-group">
+                        <label>SPOOF_STRATEGY</label>
+                        <select id="spoofing">
+                            <option value="none">DIRECT_EXPOSURE</option>
+                            <option value="random">DYNAMIC_RANDOM_IPS</option>
+                            <option value="range">CIDR_POOL_ROTATION</option>
+                        </select>
+                    </div>
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="confirmPermission">
+                        <label for="confirmPermission">AUTH_TESTING_PERMISSION_CONFIRMED</label>
+                    </div>
+                    <button class="btn btn-primary" id="startBtn" onclick="startTest()" style="width: 100%;">▶
+                        INITIATE_ATTACK</button>
+                    <button class="btn btn-danger hidden" id="stopBtn" onclick="stopTest()" style="width: 100%;">⏹
+                        TERMINATE_PROCESS</button>
+                </div>
+            </aside>
+
+            <!-- MIDDLE PANEL: TELEMETRY -->
+            <main>
+                <div class="panel" style="height: 100%;">
+                    <h2 class="panel-title"><span>📊</span> LIVE_TELEMETRY</h2>
+
+                    <div id="statsDashboard" class="hidden">
+                        <div class="stats-grid">
+                            <div class="stat-card">
+                                <div class="stat-label">PACKETS_SENT</div>
+                                <div class="stat-value" id="statSent">0</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-label">FAIL_COUNT</div>
+                                <div class="stat-value" id="statFailed" style="color: var(--neon-red);">0</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-label">AV_LATENCY</div>
+                                <div class="stat-value" id="statLatency">0ms</div>
+                            </div>
+                        </div>
+
+                        <div class="chart-box">
+                            <canvas id="packetChart"></canvas>
+                        </div>
+                        <div class="chart-box">
+                            <canvas id="latencyChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div id="idleState" style="text-align: center; padding-top: 100px; color: #55a8ae;">
+                        <p style="font-size: 1.2rem;">SYSTEM_IDLE</p>
+                        <p style="font-size: 0.7rem; margin-top: 10px;">WAITING FOR VECTOR COMMANDS...</p>
+                    </div>
+                </div>
+            </main>
+
+            <!-- RIGHT PANEL: LOGS -->
+            <aside>
+                <div class="panel">
+                    <h2 class="panel-title"><span>📜</span> SYSTEM_LOGS</h2>
+                    <div class="terminal" id="logContainer">
+                        <div class="log-entry info">[SYSTEM] KERNEL BOOT SUCCESSFUL</div>
+                        <div class="log-entry info">[SYSTEM] INTERFACE_ID: ETH0.800</div>
+                        <div class="log-entry info">[SYSTEM] READY FOR VECTOR INJECTION...</div>
+                    </div>
+
+                    <h2 class="panel-title" style="margin-top: 30px;"><span>📡</span> ACTIVE_SPOOF_NODES</h2>
+                    <div id="activeIps" style="font-size: 0.7rem; color: #55a8ae;">
+                        WAITING FOR ATTACK SEQUENCE...
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <script>
+        const socket = io();
+        let isRunning = false;
+        let pChart, lChart;
+
+        // Live attacker URI preview
+        function updateAttackerUri() {
+            const name = document.getElementById('attackerName').value || 'UNKNOWN';
+            const proto = document.getElementById('attackerProtocol').value;
+            const port = document.getElementById('attackerPort').value || '5678';
+            document.getElementById('attackerUriDisplay').textContent = `URI: ${proto}://${name}:${port}`;
+        }
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('attackerName').addEventListener('input', updateAttackerUri);
+            document.getElementById('attackerProtocol').addEventListener('change', updateAttackerUri);
+            document.getElementById('attackerPort').addEventListener('input', updateAttackerUri);
+        });
+
+        function initCharts() {
+            const ctxP = document.getElementById('packetChart').getContext('2d');
+            pChart = new Chart(ctxP, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'PACKETS/SEC',
+                        borderColor: '#00f3ff',
+                        backgroundColor: 'rgba(0, 243, 255, 0.1)',
+                        data: [],
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            grid: { color: 'rgba(0, 243, 255, 0.1)' },
+                            ticks: { color: '#55a8ae', font: { size: 10 } },
+                            title: { display: true, text: 'PACKETS / SEC', color: '#55a8ae', font: { size: 10, family: 'Orbitron' } },
+                            beginAtZero: true
+                        },
+                        x: {
+                            display: true,
+                            grid: { display: false },
+                            ticks: { color: '#55a8ae', font: { size: 8 } },
+                            title: { display: true, text: 'TIME (S)', color: '#55a8ae', font: { size: 10, family: 'Orbitron' } }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: 'rgba(10, 15, 28, 0.9)',
+                            titleColor: '#00f3ff',
+                            bodyColor: '#fff',
+                            borderColor: '#00f3ff',
+                            borderWidth: 1
+                        }
+                    }
+                }
+            });
+
+            const ctxL = document.getElementById('latencyChart').getContext('2d');
+            lChart = new Chart(ctxL, {
+                type: 'bar',
+                data: {
+                    labels: ['ACTIVE', 'CLOSED', 'TIMEOUT', 'ERROR'],
+                    datasets: [{
+                        data: [0, 0, 0, 0],
+                        backgroundColor: ['#00f3ff', '#00ff00', '#ffaa00', '#ff003c']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            grid: { color: 'rgba(0, 243, 255, 0.1)' },
+                            ticks: { color: '#55a8ae', font: { size: 10 } },
+                            title: { display: true, text: 'CONNECTION COUNT', color: '#55a8ae', font: { size: 10, family: 'Orbitron' } },
+                            beginAtZero: true
+                        },
+                        x: {
+                            ticks: { color: '#55a8ae', font: { size: 10, family: 'Orbitron' } },
+                            grid: { display: false }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: 'rgba(10, 15, 28, 0.9)',
+                            titleColor: '#00f3ff',
+                            bodyColor: '#fff',
+                            borderColor: '#00f3ff',
+                            borderWidth: 1
+                        }
+                    }
+                }
+            });
+        }
+
+        function startTest() {
+            if (!document.getElementById('confirmPermission').checked) {
+                addLog('error', 'PERMISSION NOT CONFIRMED. ACCESS DENIED.');
+                return;
+            }
+
+            isRunning = true;
+            document.getElementById('startBtn').classList.add('hidden');
+            document.getElementById('stopBtn').classList.remove('hidden');
+            document.getElementById('statsDashboard').classList.remove('hidden');
+            document.getElementById('idleState').classList.add('hidden');
+
+            if (!pChart) initCharts();
+
+            const attackerName = document.getElementById('attackerName').value || 'UNKNOWN';
+            const attackerProto = document.getElementById('attackerProtocol').value;
+            const attackerPort = document.getElementById('attackerPort').value || '5678';
+            const attackerUri = `${attackerProto}://${attackerName}:${attackerPort}`;
+
+            const params = {
+                targetIp: document.getElementById('targetIp').value,
+                targetPort: document.getElementById('targetPort').value,
+                attackType: document.getElementById('attackType').value,
+                packetRate: parseInt(document.getElementById('packetRate').value),
+                duration: parseInt(document.getElementById('duration').value),
+                spoofing: document.getElementById('spoofing').value,
+                packetSize: 1024,
+                attackerUri: attackerUri
+            };
+
+            socket.emit('start_attack', params);
+            addLog('info', `ATTACKER_URI: ${attackerUri}`);
+            addLog('success', `COMMAND_INIT: TARGET=${params.targetIp} VECTOR=${params.attackType}`);
+        }
+
+        function stopTest() {
+            socket.emit('stop_attack');
+            isRunning = false;
+            document.getElementById('startBtn').classList.remove('hidden');
+            document.getElementById('stopBtn').classList.add('hidden');
+            addLog('warning', 'PROCESS_INTERRUPTED: SYSTEM STANDBY.');
+        }
+
+        socket.on('attack_update', (data) => {
+            if (!isRunning) return;
+
+            document.getElementById('statSent').textContent = data.sent;
+            document.getElementById('statFailed').textContent = data.failed;
+            document.getElementById('statLatency').textContent = Math.round(data.recent_latency) + 'ms';
+
+            // Update Rate Chart
+            pChart.data.labels.push(data.elapsed.toFixed(0) + 's');
+            pChart.data.datasets[0].data.push(data.current_rate);
+            if (pChart.data.labels.length > 30) {
+                pChart.data.labels.shift();
+                pChart.data.datasets[0].data.shift();
+            }
+            pChart.update('none');
+
+            // Update Connection Chart
+            lChart.data.datasets[0].data = [
+                data.connections.active,
+                data.connections.closed,
+                data.connections.timeout,
+                data.connections.error
+            ];
+            lChart.update('none');
+
+            // Update Active IPs
+            const ipBox = document.getElementById('activeIps');
+            let html = '';
+            Object.keys(data.source_ips).slice(0, 5).forEach(ip => {
+                html += `<div>[+] ROTATING_IP: ${ip}</div>`;
+            });
+            ipBox.innerHTML = html || 'NO SPOOF NODES ACTIVE';
+        });
+
+        socket.on('log', (data) => {
+            addLog(data.type, data.message);
+        });
+
+        socket.on('attack_finished', (data) => {
+            stopTest();
+            addLog('success', 'ATTACK_SEQUENCE_COMPLETE. ALL THREADS TERMINATED.');
+        });
+
+        function addLog(type, message) {
+            const container = document.getElementById('logContainer');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            const time = new Date().toLocaleTimeString().split(' ')[0];
+            entry.innerHTML = `[${time}] ${message}`;
+            container.appendChild(entry);
+            container.scrollTop = container.scrollHeight;
+        }
+    </script>
+</body>
+
+</html>

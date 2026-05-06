@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DDOS_CMD // SYSTEM_OVERRIDE</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.7.0/chart.min.js"></script>
+</head>
+<body class="crt">
+    <canvas id="matrix-bg"></canvas>
+    
+    <header>
+        <div class="header-glitch" data-text="SYSTEM_MONITOR_V2.0">SYSTEM_MONITOR_V2.0</div>
+        <div id="global-status" style="font-size: 0.8em;">
+            SESSION_ID: <span style="color: #fff;">0x${Math.random().toString(16).slice(2, 10).toUpperCase()}</span> | 
+            CONNECTION: <span class="badge badge-ok">ESTABLISHED</span>
+        </div>
+    </header>
+
+    <main>
+        <!-- Left: Target Management -->
+        <section class="panel sidebar-left">
+            <div class="panel-header">
+                <span>[ Target_Management ]</span>
+            </div>
+            <div class="panel-content">
+                <label style="font-size: 0.7em; margin-bottom: 5px; display: block;">ACQUIRE_NEW_TARGET_URL</label>
+                <input type="text" id="urlInput" class="hacker-input" placeholder="https://example.com">
+                <button class="hacker-btn" onclick="addWebsite()">> EXECUTE_SCAN</button>
+                
+                <hr style="border: 0; border-top: 1px solid var(--dark-green); margin: 20px 0;">
+                
+                <label style="font-size: 0.7em; margin-bottom: 5px; display: block;">ATTACK_VECTOR_CONFIG</label>
+                <select id="attackTargetInput" class="hacker-input">
+                    <option value="">SELECT_TARGET_SYSTEM...</option>
+                </select>
+                
+                <div style="margin-bottom: 15px;">
+                    <div style="display: flex; justify-content: space-between; font-size: 0.7em;">
+                        <span>INTENSITY</span>
+                        <span id="rateValue" style="color: var(--neon-red);">10 RPS</span>
+                    </div>
+                    <input type="range" id="rateInput" min="1" max="500" value="10" 
+                           style="width: 100%; accent-color: var(--neon-red);"
+                           oninput="document.getElementById('rateValue').innerText = this.value + ' RPS'">
+                </div>
+
+                <div style="display: flex; gap: 10px;">
+                    <button class="hacker-btn danger" onclick="startAttack()">[ FLOOD ]</button>
+                    <button class="hacker-btn" onclick="stopAttack()">[ CEASE ]</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Center: Monitor Grid -->
+        <section class="panel center-display">
+            <div class="panel-header">
+                <span>[ Active_Monitors ]</span>
+                <span style="font-size: 0.7em;">NODES_DETECTED: <span id="node-count">0</span></span>
+            </div>
+            <div class="panel-content" id="monitor-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 15px; overflow-y: auto; height: 100%;">
+                <!-- Dynamic cards injected here -->
+            </div>
+        </section>
+
+        <!-- Right: System Info -->
+        <section class="panel sidebar-right">
+            <div class="panel-header">
+                <span>[ System_Resources ]</span>
+            </div>
+            <div class="panel-content">
+                <div style="margin-bottom: 15px;">
+                    <div style="font-size: 0.7em; color: #888;">CPU_LOAD</div>
+                    <div style="height: 4px; background: #111; border: 1px solid var(--dark-green); margin-top: 3px;">
+                        <div style="width: 45%; height: 100%; background: var(--neon-green);"></div>
+                    </div>
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <div style="font-size: 0.7em; color: #888;">MEMORY_UTILIZATION</div>
+                    <div style="height: 4px; background: #111; border: 1px solid var(--dark-green); margin-top: 3px;">
+                        <div style="width: 28%; height: 100%; background: var(--neon-green);"></div>
+                    </div>
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <div style="font-size: 0.7em; color: #888;">ENCRYPTION_LAYER</div>
+                    <div style="color: var(--neon-green);">AES-256 (ACTIVE)</div>
+                </div>
+                <hr style="border:0; border-top:1px solid var(--dark-green);">
+                <div style="font-size: 0.8em; line-height: 1.6;">
+                    <div style="color: #444;">&gt; PROXY_STATUS: <span style="color: var(--neon-green);">MASKED</span></div>
+                    <div style="color: #444;">&gt; FIREWALL_BYPASS: <span style="color: var(--neon-green);">TRUE</span></div>
+                    <div style="color: #444;">&gt; ANONYM_LEVEL: <span style="color: var(--neon-green);">MAX</span></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bottom: Terminal Log -->
+        <section class="panel bottom-panel">
+            <div class="panel-header">
+                <span>[ System_Log_Feed ]</span>
+                <span style="font-size: 0.7em; cursor: pointer;" onclick="document.getElementById('terminal-feed').innerHTML=''">[ CLEAR ]</span>
+            </div>
+            <div class="terminal" id="terminal-feed">
+                <div class="log-entry log-info"><span class="log-ts">[INITIALIZING]</span> SYSTEM_OVERRIDE_V2 BOOTED SUCCESSFULLY...</div>
+                <div class="log-entry"><span class="log-ts">[AUTH]</span> ENCRYPTION KEY VERIFIED...</div>
+                <div class="log-entry"><span class="log-ts">[READY]</span> AWAITING TARGET COMMANDS...</div>
+            </div>
+        </section>
+    </main>
+
+    <script src="/static/js/script.js"></script>
+</body>
+</html>
